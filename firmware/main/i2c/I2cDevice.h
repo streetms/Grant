@@ -1,9 +1,12 @@
 #pragma once
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <span>
 
+#include "diagnostics/EspError.h"
 #include "driver/i2c_master.h"
 #include "esp_err.h"
 
@@ -13,18 +16,31 @@ public:
     I2cDevice& operator=(const I2cDevice&) = delete;
     I2cDevice(I2cDevice&&) noexcept = default;
 
-    [[nodiscard]] esp_err_t transmit(std::span<const std::uint8_t> bytes, int timeoutMs) const
+    void transmit(std::span<const std::uint8_t> bytes, int timeoutMs,
+                  const char* operation = "I2C transmit") const
     {
-        return i2c_master_transmit(handle_.get(), bytes.data(), bytes.size(), timeoutMs);
+        const auto status = i2c_master_transmit(handle_.get(), bytes.data(), bytes.size(), timeoutMs);
+        throwIfError(status, operation);
     }
 
-    [[nodiscard]] esp_err_t transmitReceive(std::span<const std::uint8_t> request,
-                                         std::span<std::uint8_t> response, int timeoutMs) const
+    template <std::size_t N>
+    [[nodiscard]] std::array<std::uint8_t, N> transmitReceive(
+        std::span<const std::uint8_t> request, int timeoutMs,
+        const char* operation = "I2C transmit-receive") const
     {
-        return i2c_master_transmit_receive(handle_.get(), request.data(), request.size(),
-                                           response.data(), response.size(), timeoutMs);
+        std::array<std::uint8_t, N> response{};
+        const auto status = i2c_master_transmit_receive(handle_.get(), request.data(), request.size(),
+                                                       response.data(), response.size(), timeoutMs);
+        throwIfError(status, operation);
+        return response;
     }
-
+    template <std::size_t N>
+    [[nodiscard]] std::array<std::uint8_t, N> transmitReceive(
+        std::uint8_t request, int timeoutMs,
+        const char* operation = "I2C transmit-receive") const
+    {
+        return transmitReceive<N>({&request,1}, timeoutMs, operation);
+    }
 private:
     friend class I2cBus;
 
