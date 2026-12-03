@@ -1,13 +1,17 @@
 #pragma once
 
+#include <array>
+#include <cstdint>
 #include <exception>
+#include <span>
 
 #include "esp_err.h"
 
 class EspError final : public std::exception {
 public:
-    EspError(esp_err_t code, const char* operation) noexcept
-        : code_(code), operation_(operation) {}
+    static constexpr std::size_t maxBacktraceDepth = 8;
+
+    EspError(esp_err_t code, const char* operation) noexcept;
 
     [[nodiscard]] esp_err_t code() const noexcept
     {
@@ -19,9 +23,16 @@ public:
         return operation_;
     }
 
+    [[nodiscard]] std::span<const std::uint32_t> backtrace() const noexcept
+    {
+        return {backtrace_.data(), frameCount_};
+    }
+
 private:
     esp_err_t code_;
     const char* operation_;
+    std::array<std::uint32_t, maxBacktraceDepth> backtrace_{};
+    std::size_t frameCount_ = 0;
 };
 
 inline void throwIfError(esp_err_t code, const char* operation)

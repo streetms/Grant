@@ -1,6 +1,7 @@
 #include <cinttypes>
 #include <cstdio>
 #include "board/Esp32Board.h"
+#include "diagnostics/ErrorJournal.h"
 #include "diagnostics/EspError.h"
 #include "sensor/Icm20948.h"
 #include "esp_err.h"
@@ -17,6 +18,8 @@ constexpr auto tag = "ICM20948";
 
 extern "C" void app_main()
 {
+    errorJournal::initializeAndPrint();
+
     try {
         Esp32Board board;
         Icm20948 sensor{board.i2cBus()};
@@ -34,5 +37,6 @@ extern "C" void app_main()
         }
     } catch (const EspError& error) {
         ESP_LOGE(tag, "%s: %s", error.what(), esp_err_to_name(error.code()));
+        errorJournal::save(error);
     }
 }
