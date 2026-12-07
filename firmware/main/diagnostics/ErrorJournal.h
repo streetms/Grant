@@ -1,10 +1,17 @@
 #pragma once
 
 class EspError;
+class NvsNamespace;
 
-namespace errorJournal {
+class ErrorJournal {
+public:
+    ErrorJournal() = delete;
 
-void initializeAndPrint() noexcept;
-void save(const EspError& error) noexcept;
+    static void save(const EspError& error) noexcept;
 
-} // namespace errorJournal
+private:
+    struct Journal;
+
+    static void load(const NvsNamespace& nvs);
+    static Journal journal_;
+};

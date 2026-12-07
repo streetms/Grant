@@ -4,7 +4,7 @@
 #include <cstdint>
 
 #include "Icm20948Registers.h"
-#include "diagnostics/EspError.h"
+#include "SensorError.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
@@ -19,10 +19,12 @@ constexpr std::array<std::uint8_t, 2> sensorAddresses{0x69, 0x68};
 
 } // namespace
 
-Icm20948::Icm20948(const I2cBus& bus)
+Icm20948::Icm20948(const I2cBus& bus) try
     : device_(findSensor(bus)), registers_(device_, whoAmIRegister.bank)
 {
     startAccelerometer();
+} catch (const EspError& error) {
+    throw SensorError{error};
 }
 
 void Icm20948::startAccelerometer() const {
@@ -36,7 +38,11 @@ void Icm20948::startAccelerometer() const {
 
 AccelerationRaw Icm20948::readAcceleration() const
 {
-    return registers_.read<AccelerationRaw>(accelXHigh, "Read acceleration");
+    try {
+        return registers_.read<AccelerationRaw>(accelXHigh, "Read acceleration");
+    } catch (const EspError& error) {
+        throw SensorError{error};
+    }
 }
 
 I2cDevice Icm20948::findSensor(const I2cBus& bus)

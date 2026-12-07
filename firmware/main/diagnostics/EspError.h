@@ -7,7 +7,7 @@
 
 #include "esp_err.h"
 
-class EspError final : public std::exception {
+class EspError : public std::exception {
 public:
     static constexpr std::size_t maxBacktraceDepth = 8;
 
