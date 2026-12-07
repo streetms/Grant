@@ -1,14 +1,14 @@
-#include "Icm20948.h"
+#include "sensor/Icm20948.h"
 
 #include <array>
 #include <cstdint>
 
-#include "Icm20948Registers.h"
-#include "SensorError.h"
-#include "esp_err.h"
-#include "esp_log.h"
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
+#include "sensor/Icm20948Registers.h"
+#include "sensor/SensorError.h"
+#include <esp_err.h>
+#include <esp_log.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
 
 namespace {
 

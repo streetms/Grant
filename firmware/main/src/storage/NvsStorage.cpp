@@ -1,5 +1,5 @@
-#include "NvsStorage.h"
-#include "NvsError.h"
+#include "storage/NvsStorage.h"
+#include "storage/NvsError.h"
 
 #include <nvs_flash.h>
 

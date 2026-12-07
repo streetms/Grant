@@ -5,7 +5,7 @@
 #include <exception>
 #include <span>
 
-#include "esp_err.h"
+#include <esp_err.h>
 
 class EspError : public std::exception {
 public:

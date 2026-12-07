@@ -7,8 +7,8 @@
 #include <span>
 
 #include "diagnostics/EspError.h"
-#include "driver/i2c_master.h"
-#include "esp_err.h"
+#include <driver/i2c_master.h>
+#include <esp_err.h>
 
 class I2cDevice {
 public:

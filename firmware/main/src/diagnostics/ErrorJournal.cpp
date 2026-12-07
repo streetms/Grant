@@ -1,11 +1,11 @@
-#include "ErrorJournal.h"
+#include "diagnostics/ErrorJournal.h"
 
 #include <algorithm>
 #include <array>
 #include <cstdio>
 #include <type_traits>
 
-#include "EspError.h"
+#include "diagnostics/EspError.h"
 #include <esp_app_desc.h>
 #include <esp_log.h>
 #include "storage/NvsError.h"

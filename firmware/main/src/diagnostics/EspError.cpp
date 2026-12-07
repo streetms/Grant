@@ -1,8 +1,8 @@
-#include "EspError.h"
+#include "diagnostics/EspError.h"
 
-#include "esp_cpu_utils.h"
-#include "esp_debug_helpers.h"
-#include "esp_memory_utils.h"
+#include <esp_cpu_utils.h>
+#include <esp_debug_helpers.h>
+#include <esp_memory_utils.h>
 
 EspError::EspError(esp_err_t code, const char* operation) noexcept
     : code_(code), operation_(operation)
