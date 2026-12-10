@@ -3,7 +3,7 @@
 #include <cstdint>
 
 #include "I2cDevice.h"
-#include "diagnostics/EspError.h"
+#include "diagnostics/FirmwareErrors.h"
 #include <driver/i2c_master.h>
 #include <esp_err.h>
 

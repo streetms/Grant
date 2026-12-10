@@ -1,10 +1,10 @@
-#include "diagnostics/EspError.h"
+#include "diagnostics/FirmwareErrors.h"
 
 #include <esp_cpu_utils.h>
 #include <esp_debug_helpers.h>
 #include <esp_memory_utils.h>
 
-EspError::EspError(esp_err_t code, const char* operation) noexcept
+FirmwareError::FirmwareError(std::int32_t code, const char* operation) noexcept
     : code_(code), operation_(operation)
 {
     esp_backtrace_frame_t frame{};

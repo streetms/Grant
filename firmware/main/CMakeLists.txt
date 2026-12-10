@@ -2,7 +2,7 @@ idf_component_register(
     SRCS
         "src/main.cpp"
         "src/diagnostics/ErrorJournal.cpp"
-        "src/diagnostics/EspError.cpp"
+        "src/diagnostics/FirmwareError.cpp"
         "src/sensor/Icm20948.cpp"
         "src/storage/NvsNamespace.cpp"
         "src/storage/NvsStorage.cpp"

@@ -3,8 +3,8 @@
 #include <array>
 #include <cstdint>
 
+#include "diagnostics/FirmwareErrors.h"
 #include "sensor/Icm20948Registers.h"
-#include "sensor/SensorError.h"
 #include <esp_err.h>
 #include <esp_log.h>
 #include <freertos/FreeRTOS.h>

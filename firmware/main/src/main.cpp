@@ -2,9 +2,8 @@
 #include <cstdio>
 #include "board/Esp32Board.h"
 #include "diagnostics/ErrorJournal.h"
-#include "diagnostics/EspError.h"
+#include "diagnostics/FirmwareErrors.h"
 #include "sensor/Icm20948.h"
-#include "storage/NvsError.h"
 #include "storage/NvsStorage.h"
 #include <esp_err.h>
 #include <esp_log.h>
@@ -35,11 +34,13 @@ extern "C" void app_main()
                 std::printf("time=%" PRId64 ",X=%d;Y=%d;Z=%d\n", timeUs, sample.x, sample.y, sample.z);
                 vTaskDelayUntil(&lastWakeTime, pdMS_TO_TICKS(100));
             }
-        } catch (const EspError& error) {
+        } catch (const FirmwareError& error) {
             ESP_LOGE(tag, "%s: %s", error.what(), esp_err_to_name(error.code()));
             ErrorJournal::save(error);
         }
     } catch (const NvsError& error) {
         ESP_LOGE("NVS", "%s: %s", error.what(), esp_err_to_name(error.code()));
+    } catch (const BleStartError& error) {
+        ErrorJournal::save(error);
     }
 }

@@ -1,13 +1,13 @@
 #pragma once
 
-class EspError;
+class FirmwareError;
 class NvsNamespace;
 
 class ErrorJournal {
 public:
     ErrorJournal() = delete;
 
-    static void save(const EspError& error) noexcept;
+    static void save(const FirmwareError& error) noexcept;
 
 private:
     struct Journal;

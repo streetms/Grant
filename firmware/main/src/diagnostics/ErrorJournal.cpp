@@ -5,10 +5,9 @@
 #include <cstdio>
 #include <type_traits>
 
-#include "diagnostics/EspError.h"
+#include "diagnostics/FirmwareErrors.h"
 #include <esp_app_desc.h>
 #include <esp_log.h>
-#include "storage/NvsError.h"
 #include "storage/NvsStorage.h"
 
 struct ErrorJournal::Journal {
@@ -17,7 +16,7 @@ struct ErrorJournal::Journal {
     static constexpr std::size_t capacity = 10;
 
     struct ErrorRecord {
-        std::array<std::uint32_t, EspError::maxBacktraceDepth> frames;
+        std::array<std::uint32_t, FirmwareError::maxBacktraceDepth> frames;
         std::array<std::uint8_t, 32> elfHash;
         std::int32_t code;
         std::uint8_t frameCount;
@@ -56,7 +55,7 @@ void ErrorJournal::load(const NvsNamespace& nvs)
     }
 }
 
-void ErrorJournal::save(const EspError& error) noexcept
+void ErrorJournal::save(const FirmwareError& error) noexcept
 {
     constexpr auto tag = "ErrorJournal";
     constexpr auto nvsNamespace = "diagnostic";

@@ -1,19 +1,20 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <span>
 
 #include <esp_err.h>
 
-class EspError : public std::exception {
+class FirmwareError : public std::exception {
 public:
     static constexpr std::size_t maxBacktraceDepth = 8;
 
-    EspError(esp_err_t code, const char* operation) noexcept;
+    FirmwareError(std::int32_t code, const char* operation) noexcept;
 
-    [[nodiscard]] esp_err_t code() const noexcept
+    [[nodiscard]] std::int32_t code() const noexcept
     {
         return code_;
     }
@@ -29,10 +30,36 @@ public:
     }
 
 private:
-    esp_err_t code_;
+    std::int32_t code_;
     const char* operation_;
     std::array<std::uint32_t, maxBacktraceDepth> backtrace_{};
     std::size_t frameCount_ = 0;
+};
+
+class EspError : public FirmwareError {
+public:
+    EspError(esp_err_t code, const char* operation) noexcept
+        : FirmwareError(code, operation)
+    {
+    }
+};
+
+class NvsError final : public EspError {
+public:
+    using EspError::EspError;
+};
+
+class SensorError final : public FirmwareError {
+public:
+    explicit SensorError(const EspError& error) noexcept
+        : FirmwareError(error)
+    {
+    }
+};
+
+class BleStartError final : public FirmwareError {
+public:
+    using FirmwareError::FirmwareError;
 };
 
 inline void throwIfError(esp_err_t code, const char* operation)

@@ -1,5 +1,5 @@
 #include "storage/NvsNamespace.h"
-#include "storage/NvsError.h"
+#include "diagnostics/FirmwareErrors.h"
 
 NvsNamespace::NvsNamespace(const char* name, nvs_open_mode_t mode)
 {
