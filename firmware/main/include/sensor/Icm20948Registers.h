@@ -10,7 +10,7 @@ static_assert(std::endian::native == std::endian::little);
 
 template <typename T>
     requires OneOf<T, std::uint8_t, AccelerationRaw>
-T Icm20948::Registers::read(Register reg, const char* operation) const
+T Icm20948::Registers::read(Register reg, const char* operation) const noexcept(false)
 {
     selectBank(reg.bank);
     const auto bytes = device_.transmitReceive<sizeof(T)>(reg.address, timeoutMs, operation);
@@ -19,14 +19,14 @@ T Icm20948::Registers::read(Register reg, const char* operation) const
     return value;
 }
 
-inline void Icm20948::Registers::write(Register reg, std::uint8_t value, const char* operation) const
+inline void Icm20948::Registers::write(Register reg, std::uint8_t value, const char* operation) const noexcept(false)
 {
     selectBank(reg.bank);
     const std::uint8_t request[]{reg.address, value};
     device_.transmit(request, timeoutMs, operation);
 }
 
-inline void Icm20948::Registers::selectBank(Bank bank) const
+inline void Icm20948::Registers::selectBank(Bank bank) const noexcept(false)
 {
     constexpr std::uint8_t REG_BANK_SEL = 0x7F;
     if (selectedBank_ == bank) {

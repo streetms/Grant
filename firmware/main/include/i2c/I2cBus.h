@@ -9,7 +9,7 @@
 
 class I2cBus {
 public:
-    explicit I2cBus(const i2c_master_bus_config_t& config)
+    explicit I2cBus(const i2c_master_bus_config_t& config) noexcept(false)
     {
         throwIfError(i2c_new_master_bus(&config, &handle_), "Initialize I2C bus");
     }
@@ -22,7 +22,7 @@ public:
         ESP_ERROR_CHECK_WITHOUT_ABORT(i2c_del_master_bus(handle_));
     }
 
-    [[nodiscard]] bool probe(std::uint8_t address, int timeoutMs) const
+    [[nodiscard]] bool probe(std::uint8_t address, int timeoutMs) const noexcept(false)
     {
         const auto result = i2c_master_probe(handle_, address, timeoutMs);
         if (result == ESP_ERR_NOT_FOUND) {
@@ -33,7 +33,7 @@ public:
     }
 
     // The bus must outlive the returned device.
-    [[nodiscard]] I2cDevice addDevice(std::uint8_t address, std::uint32_t clockHz) const
+    [[nodiscard]] I2cDevice addDevice(std::uint8_t address, std::uint32_t clockHz) const noexcept(false)
     {
         const i2c_device_config_t config{
             .dev_addr_length = I2C_ADDR_BIT_LEN_7,

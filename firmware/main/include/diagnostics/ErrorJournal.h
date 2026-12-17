@@ -12,6 +12,6 @@ public:
 private:
     struct Journal;
 
-    static void load(const NvsNamespace& nvs);
+    static void load(const NvsNamespace& nvs) noexcept(false);
     static Journal journal_;
 };

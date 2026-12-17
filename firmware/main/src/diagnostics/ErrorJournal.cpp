@@ -37,7 +37,7 @@ constinit ErrorJournal::Journal ErrorJournal::journal_ = [] {
     return Journal{};
 }();
 
-void ErrorJournal::load(const NvsNamespace& nvs)
+void ErrorJournal::load(const NvsNamespace& nvs) noexcept(false)
 {
     auto size = sizeof(journal_);
     const auto result = nvs.tryReadBlob(Journal::nvsKey, &journal_, size);

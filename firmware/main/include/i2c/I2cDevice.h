@@ -17,7 +17,7 @@ public:
     I2cDevice(I2cDevice&&) noexcept = default;
 
     void transmit(std::span<const std::uint8_t> bytes, int timeoutMs,
-                  const char* operation = "I2C transmit") const
+                  const char* operation = "I2C transmit") const noexcept(false)
     {
         const auto status = i2c_master_transmit(handle_.get(), bytes.data(), bytes.size(), timeoutMs);
         throwIfError(status, operation);
@@ -26,7 +26,7 @@ public:
     template <std::size_t N>
     [[nodiscard]] std::array<std::uint8_t, N> transmitReceive(
         std::span<const std::uint8_t> request, int timeoutMs,
-        const char* operation = "I2C transmit-receive") const
+        const char* operation = "I2C transmit-receive") const noexcept(false)
     {
         std::array<std::uint8_t, N> response{};
         const auto status = i2c_master_transmit_receive(handle_.get(), request.data(), request.size(),
@@ -37,7 +37,7 @@ public:
     template <std::size_t N>
     [[nodiscard]] std::array<std::uint8_t, N> transmitReceive(
         std::uint8_t request, int timeoutMs,
-        const char* operation = "I2C transmit-receive") const
+        const char* operation = "I2C transmit-receive") const noexcept(false)
     {
         return transmitReceive<N>({&request,1}, timeoutMs, operation);
     }

@@ -19,7 +19,7 @@ constexpr std::array<std::uint8_t, 2> sensorAddresses{0x69, 0x68};
 
 } // namespace
 
-Icm20948::Icm20948(const I2cBus& bus) try
+Icm20948::Icm20948(const I2cBus& bus) noexcept(false) try
     : device_(findSensor(bus)), registers_(device_, whoAmIRegister.bank)
 {
     startAccelerometer();
@@ -27,7 +27,7 @@ Icm20948::Icm20948(const I2cBus& bus) try
     throw SensorError{error};
 }
 
-void Icm20948::startAccelerometer() const {
+void Icm20948::startAccelerometer() const noexcept(false) {
     registers_.write(powerManagement1, 0x80, "Reset sensor");
     vTaskDelay(pdMS_TO_TICKS(100));
 
@@ -36,7 +36,7 @@ void Icm20948::startAccelerometer() const {
     vTaskDelay(pdMS_TO_TICKS(100));
 }
 
-AccelerationRaw Icm20948::readAcceleration() const
+AccelerationRaw Icm20948::readAcceleration() const noexcept(false)
 {
     try {
         return registers_.read<AccelerationRaw>(accelXHigh, "Read acceleration");
@@ -45,7 +45,7 @@ AccelerationRaw Icm20948::readAcceleration() const
     }
 }
 
-I2cDevice Icm20948::findSensor(const I2cBus& bus)
+I2cDevice Icm20948::findSensor(const I2cBus& bus) noexcept(false)
 {
     for (const auto address : sensorAddresses) {
         if (!bus.probe(address, Registers::timeoutMs)) {

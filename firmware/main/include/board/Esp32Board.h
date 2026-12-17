@@ -5,7 +5,7 @@
 
 class Esp32Board {
 public:
-    Esp32Board() : i2cBus_(i2cConfig)
+    Esp32Board() noexcept(false) : i2cBus_(i2cConfig)
     {
         ESP_LOGI("Esp32Board", "I2C diagnostic on GPIO%d (SDA) and GPIO%d (SCL)",
                  i2cConfig.sda_io_num, i2cConfig.scl_io_num);

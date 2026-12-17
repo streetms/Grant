@@ -62,7 +62,7 @@ public:
     using FirmwareError::FirmwareError;
 };
 
-inline void throwIfError(esp_err_t code, const char* operation)
+inline void throwIfError(esp_err_t code, const char* operation) noexcept(false)
 {
     if (code != ESP_OK) {
         throw EspError{code, operation};

@@ -17,10 +17,10 @@ struct AccelerationRaw {
 
 class Icm20948 {
 public:
-    explicit Icm20948(const I2cBus& bus);
+    explicit Icm20948(const I2cBus& bus) noexcept(false);
     Icm20948(const Icm20948&) = delete;
     Icm20948& operator=(const Icm20948&) = delete;
-    [[nodiscard]] AccelerationRaw readAcceleration() const;
+    [[nodiscard]] AccelerationRaw readAcceleration() const noexcept(false);
 
 private:
     enum class Bank : std::uint8_t { User0, User1, User2, User3 };
@@ -44,13 +44,13 @@ private:
 
         template <typename T>
             requires OneOf<T, std::uint8_t, AccelerationRaw>
-        [[nodiscard]] T read(Register reg, const char* operation) const;
+        [[nodiscard]] T read(Register reg, const char* operation) const noexcept(false);
 
-        void write(Register reg, std::uint8_t value, const char* operation) const;
+        void write(Register reg, std::uint8_t value, const char* operation) const noexcept(false);
         void invalidateBank() const noexcept { selectedBank_.reset(); }
 
     private:
-        void selectBank(Bank bank) const;
+        void selectBank(Bank bank) const noexcept(false);
         static void decodeRegisterByteOrder(std::uint8_t& value);
         static void decodeRegisterByteOrder(AccelerationRaw& sample);
 
@@ -58,8 +58,8 @@ private:
         mutable std::optional<Bank> selectedBank_;
     };
 
-    [[nodiscard]] static I2cDevice findSensor(const I2cBus& bus);
-    void startAccelerometer() const;
+    [[nodiscard]] static I2cDevice findSensor(const I2cBus& bus) noexcept(false);
+    void startAccelerometer() const noexcept(false);
 
     I2cDevice device_;
     Registers registers_;
