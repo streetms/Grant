@@ -62,9 +62,15 @@ public:
     using FirmwareError::FirmwareError;
 };
 
-inline void throwIfError(esp_err_t code, const char* operation) noexcept(false)
+class PsaError final : public FirmwareError {
+public:
+    using FirmwareError::FirmwareError;
+};
+
+template <typename Error = EspError>
+void throwIfError(esp_err_t code, const char* operation) noexcept(false)
 {
     if (code != ESP_OK) {
-        throw EspError{code, operation};
+        throw Error{code, operation};
     }
 }

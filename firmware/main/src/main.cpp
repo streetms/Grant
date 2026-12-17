@@ -1,5 +1,6 @@
 #include <cinttypes>
 #include <cstdio>
+#include "ble/GrantBleService.h"
 #include "board/Esp32Board.h"
 #include "diagnostics/ErrorJournal.h"
 #include "diagnostics/FirmwareErrors.h"
@@ -23,6 +24,7 @@ extern "C" void app_main()
         NvsStorage::initialize();
 
         try {
+            GrantBleService::start();
             Esp32Board board;
             Icm20948 sensor{board.i2cBus()};
 
@@ -35,12 +37,10 @@ extern "C" void app_main()
                 vTaskDelayUntil(&lastWakeTime, pdMS_TO_TICKS(100));
             }
         } catch (const FirmwareError& error) {
-            ESP_LOGE(tag, "%s: %s", error.what(), esp_err_to_name(error.code()));
+            ESP_LOGE(tag, "%s: %" PRId32, error.what(), error.code());
             ErrorJournal::save(error);
         }
     } catch (const NvsError& error) {
         ESP_LOGE("NVS", "%s: %s", error.what(), esp_err_to_name(error.code()));
-    } catch (const BleStartError& error) {
-        ErrorJournal::save(error);
     }
 }
