@@ -1,0 +1,375 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QWidget" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>720</width>
+    <height>440</height>
+   </rect>
+  </property>
+  <property name="windowTitle">
+   <string>Grant — измерение ускорения</string>
+  </property>
+  <property name="styleSheet">
+   <string notr="true">QWidget#MainWindow {
+    background: #f4f6fa;
+    color: #17243b;
+}
+QFrame#devicePanel, QFrame#readingsPanel, QFrame#recordingPanel {
+    background: #ffffff;
+    border: 1px solid #dce3ee;
+    border-radius: 12px;
+}
+QFrame#axisXCard, QFrame#axisYCard, QFrame#axisZCard {
+    background: #eff3f9;
+    border-radius: 8px;
+}
+QLabel { color: #17243b; }
+QLabel#heading { font-size: 24px; font-weight: 700; }
+QLabel#readingsTitle, QLabel#fileLabel { font-weight: 700; }
+QLabel#axisXValue, QLabel#axisYValue, QLabel#axisZValue { font-size: 26px; font-weight: 600; }
+QLabel#connectionStatus, QLabel#timestamp { color: #475872; }
+QLineEdit, QPushButton {
+    background: #ffffff;
+    color: #17243b;
+    border: 1px solid #b9c7da;
+    border-radius: 6px;
+    padding: 6px 10px;
+    min-height: 20px;
+}
+QPushButton:enabled:hover { background: #eaf1fb; }
+QPushButton:enabled:pressed { background: #dce8f8; }
+QLineEdit:focus, QPushButton:focus { border-color: #2463a5; }
+QPushButton:disabled {
+    background: #edf1f7;
+    border-color: #dce3ee;
+    color: #52617a;
+}</string>
+  </property>
+  <layout class="QVBoxLayout" name="pageLayout">
+   <property name="spacing">
+    <number>12</number>
+   </property>
+   <property name="leftMargin">
+    <number>24</number>
+   </property>
+   <property name="topMargin">
+    <number>20</number>
+   </property>
+   <property name="rightMargin">
+    <number>24</number>
+   </property>
+   <property name="bottomMargin">
+    <number>20</number>
+   </property>
+   <item>
+    <widget class="QLabel" name="heading">
+     <property name="text">
+      <string>Измерение ускорения</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="devicePanel">
+     <layout class="QHBoxLayout" name="deviceLayout" stretch="1,0">
+      <property name="leftMargin">
+       <number>16</number>
+      </property>
+      <property name="topMargin">
+       <number>10</number>
+      </property>
+      <property name="rightMargin">
+       <number>16</number>
+      </property>
+      <property name="bottomMargin">
+       <number>10</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="connectionStatus">
+        <property name="text">
+         <string>Прибор не подключён</string>
+        </property>
+        <property name="textFormat">
+         <enum>Qt::PlainText</enum>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QPushButton" name="connectButton">
+        <property name="text">
+         <string>Подключиться по BLE</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="readingsPanel">
+     <layout class="QVBoxLayout" name="readingsLayout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
+      <property name="leftMargin">
+       <number>16</number>
+      </property>
+      <property name="topMargin">
+       <number>14</number>
+      </property>
+      <property name="rightMargin">
+       <number>16</number>
+      </property>
+      <property name="bottomMargin">
+       <number>14</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="readingsTitle">
+        <property name="text">
+         <string>Сырые отсчёты</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="axesLayout" stretch="1,1,1">
+        <property name="spacing">
+         <number>8</number>
+        </property>
+        <item>
+         <widget class="QFrame" name="axisXCard">
+          <layout class="QVBoxLayout" name="axisXLayout">
+           <property name="spacing">
+            <number>2</number>
+           </property>
+           <property name="leftMargin">
+            <number>14</number>
+           </property>
+           <property name="topMargin">
+            <number>10</number>
+           </property>
+           <property name="rightMargin">
+            <number>14</number>
+           </property>
+           <property name="bottomMargin">
+            <number>10</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="axisXLabel">
+             <property name="text">
+              <string notr="true">X</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="axisXValue">
+             <property name="accessibleName">
+              <string>Сырой отсчёт по оси X</string>
+             </property>
+             <property name="text">
+              <string notr="true">—</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QFrame" name="axisYCard">
+          <layout class="QVBoxLayout" name="axisYLayout">
+           <property name="spacing">
+            <number>2</number>
+           </property>
+           <property name="leftMargin">
+            <number>14</number>
+           </property>
+           <property name="topMargin">
+            <number>10</number>
+           </property>
+           <property name="rightMargin">
+            <number>14</number>
+           </property>
+           <property name="bottomMargin">
+            <number>10</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="axisYLabel">
+             <property name="text">
+              <string notr="true">Y</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="axisYValue">
+             <property name="accessibleName">
+              <string>Сырой отсчёт по оси Y</string>
+             </property>
+             <property name="text">
+              <string notr="true">—</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QFrame" name="axisZCard">
+          <layout class="QVBoxLayout" name="axisZLayout">
+           <property name="spacing">
+            <number>2</number>
+           </property>
+           <property name="leftMargin">
+            <number>14</number>
+           </property>
+           <property name="topMargin">
+            <number>10</number>
+           </property>
+           <property name="rightMargin">
+            <number>14</number>
+           </property>
+           <property name="bottomMargin">
+            <number>10</number>
+           </property>
+           <item>
+            <widget class="QLabel" name="axisZLabel">
+             <property name="text">
+              <string notr="true">Z</string>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QLabel" name="axisZValue">
+             <property name="accessibleName">
+              <string>Сырой отсчёт по оси Z</string>
+             </property>
+             <property name="text">
+              <string notr="true">—</string>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <widget class="QLabel" name="timestamp">
+        <property name="text">
+         <string>Метка времени прибора, мкс: —</string>
+        </property>
+       </widget>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QFrame" name="recordingPanel">
+     <layout class="QVBoxLayout" name="recordingLayout">
+      <property name="spacing">
+       <number>8</number>
+      </property>
+      <property name="leftMargin">
+       <number>16</number>
+      </property>
+      <property name="topMargin">
+       <number>14</number>
+      </property>
+      <property name="rightMargin">
+       <number>16</number>
+      </property>
+      <property name="bottomMargin">
+       <number>14</number>
+      </property>
+      <item>
+       <widget class="QLabel" name="fileLabel">
+        <property name="text">
+         <string>Файл записи (CSV)</string>
+        </property>
+        <property name="buddy">
+         <cstring>csvPath</cstring>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="fileLayout" stretch="1,0">
+        <item>
+         <widget class="QLineEdit" name="csvPath">
+          <property name="readOnly">
+           <bool>true</bool>
+          </property>
+          <property name="placeholderText">
+           <string>Файл не выбран</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="chooseFileButton">
+          <property name="text">
+           <string>Выбрать файл…</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+      <item>
+       <layout class="QHBoxLayout" name="controlsLayout">
+        <item>
+         <spacer name="controlsSpacer">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="sizeHint" stdset="0">
+           <size>
+            <width>0</width>
+            <height>0</height>
+           </size>
+          </property>
+         </spacer>
+        </item>
+        <item>
+         <widget class="QPushButton" name="startButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Начать запись</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="stopButton">
+          <property name="enabled">
+           <bool>false</bool>
+          </property>
+          <property name="text">
+           <string>Остановить</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
+     </layout>
+    </widget>
+   </item>
+   <item>
+    <spacer name="pageSpacer">
+     <property name="orientation">
+      <enum>Qt::Vertical</enum>
+     </property>
+     <property name="sizeHint" stdset="0">
+      <size>
+       <width>0</width>
+       <height>0</height>
+      </size>
+     </property>
+    </spacer>
+   </item>
+  </layout>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>

@@ -1,0 +1,128 @@
+#include "BleConnection.h"
+#include "BleAuthentication.h"
+
+#include <QBluetoothDeviceInfo>
+#include <QBluetoothUuid>
+#include <QLowEnergyController>
+
+#include <chrono>
+
+namespace {
+
+// The peripheral advertises this UUID and exposes the corresponding GATT service.
+const QBluetoothUuid grantServiceUuid{QUuid{QStringLiteral("9b653a6c-af19-491c-8412-430499345397")}};
+
+} // namespace
+
+BleConnection::BleConnection(QObject* parent)
+    : QObject(parent)
+{
+    discovery_.setLowEnergyDiscoveryTimeout(5000);
+    connect(&discovery_, &QBluetoothDeviceDiscoveryAgent::finished, this, &BleConnection::handleScanFinished);
+    connect(&discovery_, &QBluetoothDeviceDiscoveryAgent::errorOccurred, this, [this] {
+        setStatus(State::Idle, tr("Ошибка поиска BLE: %1").arg(discovery_.errorString()));
+    });
+
+    connectionTimeout_.setSingleShot(true);
+    connectionTimeout_.setInterval(std::chrono::seconds{12});
+    connect(&connectionTimeout_, &QTimer::timeout, this, [this] {
+        endConnection(tr("Прибор Grant не ответил вовремя"));
+    });
+}
+
+void BleConnection::toggleConnection()
+{
+    switch (state_) {
+    case State::Idle:
+        setStatus(State::Busy, tr("Поиск прибора Grant…"));
+        discovery_.start(QBluetoothDeviceDiscoveryAgent::LowEnergyMethod);
+        break;
+    case State::Connected:
+        endConnection(tr("Прибор отключён"));
+        break;
+    case State::Busy:
+        break;
+    }
+}
+
+void BleConnection::handleScanFinished()
+{
+    QBluetoothDeviceInfo found;
+    const auto devices = discovery_.discoveredDevices();
+    for (const auto& device : devices) {
+        if (!device.coreConfigurations().testFlag(QBluetoothDeviceInfo::LowEnergyCoreConfiguration)
+            || !device.serviceUuids().contains(grantServiceUuid)) {
+            continue;
+        }
+
+        if (found.isValid()) {
+            setStatus(State::Idle, tr("Найдено несколько приборов Grant. Оставьте включённым один."));
+            return;
+        }
+        found = device;
+    }
+
+    if (found.isValid()) {
+        connectToDevice(found);
+    } else {
+        setStatus(State::Idle, tr("Прибор Grant не найден"));
+    }
+}
+
+void BleConnection::connectToDevice(const QBluetoothDeviceInfo& device)
+{
+    controller_ = QLowEnergyController::createCentral(device, this);
+    connect(controller_, &QLowEnergyController::connected, controller_, &QLowEnergyController::discoverServices);
+    connect(controller_, &QLowEnergyController::discoveryFinished, this, [this] {
+        auto* service = controller_->createServiceObject(grantServiceUuid, controller_);
+        if (!service) {
+            endConnection(tr("На приборе отсутствует сервис Grant"));
+            return;
+        }
+
+        auto* authentication = new BleAuthentication(service);
+        connect(authentication, &BleAuthentication::finished, this,
+            [this, controller = controller_](bool success, const QString& error) {
+                if (controller != controller_) {
+                    return;
+                }
+                if (!success) {
+                    endConnection(error);
+                    return;
+                }
+                connectionTimeout_.stop();
+                setStatus(State::Connected, tr("Прибор Grant проверен"));
+            });
+        setStatus(State::Busy, tr("Проверка подлинности прибора Grant…"));
+        connectionTimeout_.start();
+        authentication->start();
+    });
+    connect(controller_, &QLowEnergyController::errorOccurred, this, [this] {
+        endConnection(tr("Ошибка соединения BLE: %1").arg(controller_->errorString()));
+    });
+    connect(controller_, &QLowEnergyController::disconnected, this, [this] {
+        endConnection(tr("Соединение с прибором потеряно"));
+    });
+
+    setStatus(State::Busy, tr("Подключение к прибору Grant…"));
+    connectionTimeout_.start();
+    controller_->connectToDevice();
+}
+
+void BleConnection::endConnection(const QString& message)
+{
+    connectionTimeout_.stop();
+    auto* controller = controller_;
+    controller_ = nullptr;
+    QObject::disconnect(controller, nullptr, this, nullptr);
+    controller->disconnectFromDevice();
+    controller->deleteLater();
+
+    setStatus(State::Idle, message);
+}
+
+void BleConnection::setStatus(State state, const QString& message)
+{
+    state_ = state;
+    emit statusChanged(state_, message);
+}
