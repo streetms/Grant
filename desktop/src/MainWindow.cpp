@@ -19,6 +19,18 @@ MainWindow::MainWindow()
         ui->connectButton->setText(state == BleConnection::State::Connected
             ? tr("Отключиться")
             : tr("Подключиться по BLE"));
+        if (state == BleConnection::State::Idle) {
+            ui->axisXValue->setText(QStringLiteral("—"));
+            ui->axisYValue->setText(QStringLiteral("—"));
+            ui->axisZValue->setText(QStringLiteral("—"));
+            ui->timestamp->setText(tr("Метка времени прибора, мкс: —"));
+        }
+    });
+    connect(ble, &BleConnection::sampleReceived, this, [this](const GrantSample& sample) {
+        ui->axisXValue->setNum(sample.x);
+        ui->axisYValue->setNum(sample.y);
+        ui->axisZValue->setNum(sample.z);
+        ui->timestamp->setText(tr("Метка времени прибора, мкс: %1").arg(sample.timeUs));
     });
 
     connect(ui->chooseFileButton, &QPushButton::clicked, this, &MainWindow::chooseCsvFile);

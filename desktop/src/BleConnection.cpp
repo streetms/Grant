@@ -4,13 +4,16 @@
 #include <QBluetoothDeviceInfo>
 #include <QBluetoothUuid>
 #include <QLowEnergyController>
+#include <QLowEnergyService>
 
 #include <chrono>
+#include <cstring>
 
 namespace {
 
 // The peripheral advertises this UUID and exposes the corresponding GATT service.
 const QBluetoothUuid grantServiceUuid{QUuid{QStringLiteral("9b653a6c-af19-491c-8412-430499345397")}};
+const QBluetoothUuid sampleUuid{QUuid::fromString(QLatin1StringView{GrantSample::uuid})};
 
 } // namespace
 
@@ -82,7 +85,7 @@ void BleConnection::connectToDevice(const QBluetoothDeviceInfo& device)
 
         auto* authentication = new BleAuthentication(service);
         connect(authentication, &BleAuthentication::finished, this,
-            [this, controller = controller_](bool success, const QString& error) {
+            [this, controller = controller_, service](bool success, const QString& error) {
                 if (controller != controller_) {
                     return;
                 }
@@ -90,8 +93,7 @@ void BleConnection::connectToDevice(const QBluetoothDeviceInfo& device)
                     endConnection(error);
                     return;
                 }
-                connectionTimeout_.stop();
-                setStatus(State::Connected, tr("Прибор Grant проверен"));
+                subscribeToSamples(service);
             });
         setStatus(State::Busy, tr("Проверка подлинности прибора Grant…"));
         connectionTimeout_.start();
@@ -107,6 +109,35 @@ void BleConnection::connectToDevice(const QBluetoothDeviceInfo& device)
     setStatus(State::Busy, tr("Подключение к прибору Grant…"));
     connectionTimeout_.start();
     controller_->connectToDevice();
+}
+
+void BleConnection::subscribeToSamples(QLowEnergyService* service)
+{
+    const auto sample = service->characteristic(sampleUuid);
+    const auto cccd = sample.clientCharacteristicConfiguration();
+    if (!cccd.isValid()) {
+        endConnection(tr("Прибор не поддерживает передачу ускорения"));
+        return;
+    }
+
+    connect(service, &QLowEnergyService::characteristicChanged, this,
+        [this, controller = controller_, sample](const QLowEnergyCharacteristic& source, const QByteArray& bytes) {
+            if (controller != controller_ || source != sample || bytes.size() != GrantSample::wireSize) {
+                return;
+            }
+            GrantSample reading{};
+            std::memcpy(&reading, bytes.constData(), GrantSample::wireSize);
+            emit sampleReceived(reading);
+        });
+    connect(service, &QLowEnergyService::descriptorWritten, this,
+        [this, controller = controller_, cccd](const QLowEnergyDescriptor& descriptor, const QByteArray& value) {
+            if (controller == controller_ && descriptor == cccd && value == QLowEnergyCharacteristic::CCCDEnableNotification) {
+                connectionTimeout_.stop();
+                setStatus(State::Connected, tr("Прибор Grant подключён"));
+            }
+        });
+    setStatus(State::Busy, tr("Подписка на измерения…"));
+    service->writeDescriptor(cccd, QLowEnergyCharacteristic::CCCDEnableNotification);
 }
 
 void BleConnection::endConnection(const QString& message)

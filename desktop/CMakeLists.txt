@@ -21,5 +21,6 @@ set_target_properties(grant_desktop PROPERTIES
     AUTOUIC ON
 )
 
+target_compile_features(grant_desktop PRIVATE cxx_std_20)
 target_include_directories(grant_desktop PRIVATE include ../common)
 target_link_libraries(grant_desktop PRIVATE Qt6::Widgets Qt6::Bluetooth qt6keychain OpenSSL::Crypto)
