@@ -14,6 +14,11 @@ public:
     void loadKey() noexcept(false);
     void beginConnection(std::uint16_t handle) noexcept;
     void endConnection() noexcept;
+    [[nodiscard]] bool verified(std::uint16_t connection) const noexcept
+    {
+        return session_.handle == connection && session_.phase == Phase::Verified;
+    }
+
     int read(std::uint16_t connection, GattAccessContext context) noexcept;
     int write(std::uint16_t connection, GattAccessContext context) noexcept;
 

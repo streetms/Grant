@@ -5,6 +5,7 @@ idf_component_register(
         "src/ble/GrantBleAuth.cpp"
         "src/ble/GrantBleService.cpp"
         "src/ble/MbufView.cpp"
+        "src/ble/NimbleEventQueue.cpp"
         "src/crypto/HmacSha256Key.cpp"
         "src/diagnostics/ErrorJournal.cpp"
         "src/diagnostics/FirmwareError.cpp"

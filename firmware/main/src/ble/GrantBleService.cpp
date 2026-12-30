@@ -1,6 +1,5 @@
 #include "ble/GrantBleService.h"
 #include "ble/GattAccessContext.h"
-#include "ble/GrantBleAuth.h"
 #include "diagnostics/FirmwareErrors.h"
 
 #include <charconv>
@@ -12,6 +11,7 @@
 #include <esp_err.h>
 #include <esp_log.h>
 #include <host/ble_hs.h>
+#include <host/ble_hs_mbuf.h>
 #include <host/util/util.h>
 #include <nimble/nimble_port.h>
 #include <nimble/nimble_port_freertos.h>
@@ -52,12 +52,38 @@ constexpr auto serviceUuid = parseUuid128("9b653a6c-af19-491c-8412-430499345397"
 constexpr auto versionUuid = parseUuid128("f7207da5-7838-453c-bb8b-30649cae434b");
 constexpr auto authReadUuid = parseUuid128("9b653a6c-af19-491c-8412-430499345398");
 constexpr auto authWriteUuid = parseUuid128("9b653a6c-af19-491c-8412-430499345399");
+constexpr auto sampleUuid = parseUuid128(GrantSample::uuid);
 
 } // namespace
 
-constinit GrantBleAuth GrantBleService::auth_{};
-constinit std::uint8_t GrantBleService::ownAddressType_{};
-constinit std::atomic<GrantBleService::State> GrantBleService::state_{State::NotStarted};
+void GrantBleService::updateSubscriber() noexcept
+{
+    const std::uint16_t connection = auth_.verified(notifyConnection_) ? notifyConnection_ : BLE_HS_CONN_HANDLE_NONE;
+    auto subscription = subscriber_.load();
+    if (subscription.connection != connection) {
+        subscription.connection = connection;
+        ++subscription.revision;
+        subscriber_.store(subscription);
+    }
+}
+
+void GrantBleService::notifySample(const GrantSample& sample) noexcept
+{
+    const auto subscription = subscriber_.load();
+    if (subscription.connection == BLE_HS_CONN_HANDLE_NONE || !eventQueue_) {
+        return;
+    }
+
+    // Drop the newest sample if the queue is full.
+    (void)eventQueue_->post([subscription, sample]() noexcept {
+        if (subscriber_.load() != subscription) {
+            return;
+        }
+        if (auto* data = ble_hs_mbuf_from_flat(&sample, GrantSample::wireSize)) {
+            ble_gatts_notify_custom(subscription.connection, sampleHandle_, data);
+        }
+    });
+}
 
 int GrantBleService::readProtocolVersion(std::uint16_t, std::uint16_t, ble_gatt_access_ctxt* context, void*) noexcept
 {
@@ -108,14 +134,24 @@ int GrantBleService::handleGapEvent(ble_gap_event* event, void*) noexcept
     switch (event->type) {
     case BLE_GAP_EVENT_CONNECT:
         if (event->connect.status == 0) {
+            notifyConnection_ = BLE_HS_CONN_HANDLE_NONE;
             auth_.beginConnection(event->connect.conn_handle);
+            updateSubscriber();
             ESP_LOGI(tag, "BLE client connected");
         } else {
             ESP_LOGW(tag, "Connection failed: %d", event->connect.status);
             advertise();
         }
         break;
+    case BLE_GAP_EVENT_SUBSCRIBE:
+        if (event->subscribe.attr_handle == sampleHandle_) {
+            notifyConnection_ = event->subscribe.cur_notify ? event->subscribe.conn_handle : BLE_HS_CONN_HANDLE_NONE;
+            updateSubscriber();
+        }
+        break;
     case BLE_GAP_EVENT_DISCONNECT:
+        notifyConnection_ = BLE_HS_CONN_HANDLE_NONE;
+        updateSubscriber();
         auth_.endConnection();
         ESP_LOGI(tag, "BLE client disconnected: %d", event->disconnect.reason);
         advertise();
@@ -145,6 +181,8 @@ void GrantBleService::handleSync() noexcept
 
 void GrantBleService::handleReset(int reason) noexcept
 {
+    notifyConnection_ = BLE_HS_CONN_HANDLE_NONE;
+    updateSubscriber();
     auth_.endConnection();
     ESP_LOGW(tag, "NimBLE host reset: %d", reason);
 }
@@ -156,12 +194,13 @@ void GrantBleService::runHost(void*) noexcept
 }
 
 constexpr ble_gatt_chr_def GrantBleService::characteristic(const ble_uuid128_t& uuid, ble_gatt_access_fn* accessCallback,
-                                                           ble_gatt_chr_flags flags) noexcept
+                                                           ble_gatt_chr_flags flags, std::uint16_t* valueHandle) noexcept
 {
     ble_gatt_chr_def definition{};
     definition.uuid = &uuid.u;
     definition.access_cb = accessCallback;
     definition.flags = flags;
+    definition.val_handle = valueHandle;
     return definition;
 }
 
@@ -171,6 +210,14 @@ void GrantBleService::registerServices() noexcept(false)
         characteristic(versionUuid, readProtocolVersion, BLE_GATT_CHR_F_READ),
         characteristic(authReadUuid, onReadAuthentication, BLE_GATT_CHR_F_READ),
         characteristic(authWriteUuid, onWriteAuthentication, BLE_GATT_CHR_F_WRITE),
+        characteristic(
+            sampleUuid,
+            // NimBLE requires an access callback even for notify-only characteristics.
+            [](std::uint16_t, std::uint16_t, ble_gatt_access_ctxt*, void*) noexcept -> int {
+                return BLE_ATT_ERR_REQ_NOT_SUPPORTED;
+            },
+            BLE_GATT_CHR_F_NOTIFY,
+            &sampleHandle_),
         {},
     };
 
@@ -195,6 +242,7 @@ void GrantBleService::initializeNimble() noexcept(false)
     registerServices();
     ble_hs_cfg.sync_cb = handleSync;
     ble_hs_cfg.reset_cb = handleReset;
+    eventQueue_.emplace();
     throwIfError<BleStartError>(nimble_port_freertos_init(runHost), "Start NimBLE host task");
 }
 
@@ -212,6 +260,7 @@ void GrantBleService::start() noexcept(false)
         auth_.loadKey();
         initializeNimble();
     } catch (...) {
+        eventQueue_.reset();
         if (state_ == State::Initialized && nimble_port_deinit() != ESP_OK) {
             state_ = State::Failed;
         } else {
@@ -224,10 +273,14 @@ void GrantBleService::start() noexcept(false)
 
 int GrantBleService::onReadAuthentication(std::uint16_t connection, std::uint16_t, ble_gatt_access_ctxt* context, void*) noexcept
 {
-    return auth_.read(connection, GattAccessContext{*context});
+    const int result = auth_.read(connection, GattAccessContext{*context});
+    updateSubscriber();
+    return result;
 }
 
 int GrantBleService::onWriteAuthentication(std::uint16_t connection, std::uint16_t, ble_gatt_access_ctxt* context, void*) noexcept
 {
-    return auth_.write(connection, GattAccessContext{*context});
+    const int result = auth_.write(connection, GattAccessContext{*context});
+    updateSubscriber();
+    return result;
 }

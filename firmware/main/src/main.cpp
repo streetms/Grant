@@ -33,6 +33,7 @@ extern "C" void app_main()
             for (;;) {
                 const auto timeUs = esp_timer_get_time();
                 const auto sample = sensor.readAcceleration();
+                GrantBleService::notifySample({static_cast<std::uint32_t>(timeUs), sample.x, sample.y, sample.z});
                 std::printf("time=%" PRId64 ",X=%d;Y=%d;Z=%d\n", timeUs, sample.x, sample.y, sample.z);
                 vTaskDelayUntil(&lastWakeTime, pdMS_TO_TICKS(100));
             }
